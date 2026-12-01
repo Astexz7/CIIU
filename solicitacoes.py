@@ -22,6 +22,7 @@ class Solicitacao:  # classe-mãe: tudo o que toda solicitação tem
         self.votantes = []  # emails de quem já votou (cada pessoa vota uma vez)
         self.historico = []  # mudanças de status feitas pelo administrador
         self.comentarios = []  # comentários da comunidade
+        self.apoiadores = []
 
     @classmethod
     def exemplos(cls):  # método de classe: cada natureza mostra exemplos diferentes
@@ -73,6 +74,7 @@ class Solicitacao:  # classe-mãe: tudo o que toda solicitação tem
             "votantes": self.votantes,
             "historico": self.historico,
             "comentarios": self.comentarios,
+            "apoiadores": self.apoiadores,
         }
 
     @classmethod
@@ -100,6 +102,7 @@ class Solicitacao:  # classe-mãe: tudo o que toda solicitação tem
         obj.votantes = d.get("votantes", [])
         obj.historico = d.get("historico", [])
         obj.comentarios = d.get("comentarios", [])
+        obj.apoiadores = d.get("apoiadores", [])
         return obj
 
 
@@ -135,6 +138,26 @@ def pedir_texto(pergunta):  # repete a pergunta até o usuário digitar algo
         print("Este campo não pode ficar vazio.")
 
 
+def buscar_parecidas(solicitacoes, local):
+    parecidas = []
+    for s in solicitacoes:
+        if s.esta_aberta() and s.local.lower().strip() == local.lower().strip():
+            parecidas.append(s)
+    return parecidas
+
+
+def apoiar(solicitacao, usuario_logado):
+    if usuario_logado == solicitacao.autor:
+        print('Você é o autor desta solicitação.')
+        return False
+    if usuario_logado in solicitacao.apoiadores:
+        print('Você já apoiou esta solicitação.')
+        return False
+    solicitacao.apoiadores.append(usuario_logado)
+    print('Apoio registrado!')
+    return True
+
+
 def fazer_solicitacao(solicitacoes, usuario_logado):  # cria uma solicitação e coloca na lista
     classes_natureza = {  # cada opção do menu aponta para uma subclasse
         '1': SolicitacaoEstrutural,
@@ -152,6 +175,20 @@ def fazer_solicitacao(solicitacoes, usuario_logado):  # cria uma solicitação e
         return False
 
     local = pedir_texto('Local do problema (ex: Biblioteca, DECON, CEAGRI): ')
+
+    parecidas = buscar_parecidas(solicitacoes, local)
+    if parecidas:
+        print('\nJá existem solicitações abertas neste local:')
+        ver_solicitacoes(parecidas)
+        while True:
+            numero = input('Número (#) para apoiar, ou 0 para criar uma nova: ').strip().lstrip('#')
+            if numero == '0':
+                break
+            escolhida = buscar_por_id(parecidas, int(numero)) if numero.isdecimal() else None
+            if escolhida:
+                return apoiar(escolhida, usuario_logado)
+            print('Número inválido.')
+
     titulo = pedir_texto('Título resumido do problema: ')
     descricao = pedir_texto('Descreva o problema: ')
     foto = input('Caminho da foto (Enter para pular): ').strip() or None  # opcional
@@ -200,6 +237,7 @@ def ver_detalhes(solicitacoes, ver_autor_real=False):  # mostra tudo sobre uma s
         print(f"Foto: {s.foto}")
     print(f"Enquete: Alta {s.votos['Alta']} | Média {s.votos['Media']} | Baixa {s.votos['Baixa']}"
           f"  →  Prioridade: {s.calcular_prioridade()}")
+    print(f"Apoios: {len(s.apoiadores)}")
     for h in s.historico:  # mudanças de status
         print(f"  ↳ {h['data']}: {h['de']} → {h['para']}")
     for c in s.comentarios:  # comentários da comunidade
