@@ -179,15 +179,11 @@ def fazer_solicitacao(solicitacoes, usuario_logado):  # cria uma solicitação e
     parecidas = buscar_parecidas(solicitacoes, local)
     if parecidas:
         print('\nJá existem solicitações abertas neste local:')
-        ver_solicitacoes(parecidas)
-        while True:
-            numero = input('Número (#) para apoiar, ou 0 para criar uma nova: ').strip().lstrip('#')
-            if numero == '0':
-                break
-            escolhida = buscar_por_id(parecidas, int(numero)) if numero.isdecimal() else None
-            if escolhida:
-                return apoiar(escolhida, usuario_logado)
-            print('Número inválido.')
+        for s in parecidas:
+            ver_solicitacoes([s])
+            opcao = input('1 para apoiar, 0 para não apoiar: ').strip()
+            if opcao == '1':
+                return apoiar(s, usuario_logado)
 
     titulo = pedir_texto('Título resumido do problema: ')
     descricao = pedir_texto('Descreva o problema: ')
