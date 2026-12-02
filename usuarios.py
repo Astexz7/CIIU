@@ -15,6 +15,7 @@ class Usuario:  # classe-mãe: tudo o que todo usuário tem
         self.email = email  # email institucional (é também a "chave" do usuário)
         self.senha_hash = senha_hash  # senha já transformada em hash (nunca a senha de verdade)
         self.curso = curso  # dicionário com o nome do curso e a tag do departamento
+        self.ultima_vista = None  # quando viu as notificações pela última vez (texto de data)
 
     def tag(self):  # tag do departamento do curso, ex: #DEINFO
         return self.curso.get("tag", "")
@@ -32,11 +33,13 @@ class Usuario:  # classe-mãe: tudo o que todo usuário tem
         return []
 
     def para_dict(self):  # objeto → dicionário, para salvar no dados.json
-        return {"tipo": self.tipo, "senha": self.senha_hash, "curso": self.curso}
+        return {"tipo": self.tipo, "senha": self.senha_hash, "curso": self.curso, "ultima_vista": self.ultima_vista}
 
     @classmethod
     def de_dict(cls, email, d):  # dicionário do dados.json → objeto da subclasse certa
-        return criar_usuario(email, d["senha"], d["curso"])
+        usuario = criar_usuario(email, d["senha"], d["curso"])
+        usuario.ultima_vista = d.get("ultima_vista")  # dados antigos não têm esta chave
+        return usuario
 
 
 class UsuarioComum(Usuario):  # herança: aluno, professor ou servidor sem poderes de administrador
@@ -49,9 +52,10 @@ class Administrador(Usuario):  # herança: tem tudo do Usuario e ganha poderes e
     def eh_admin(self):  # sobrescreve o método da classe-mãe (polimorfismo)
         return True
 
-    def opcoes_extras(self):  # o administrador vê duas opções a mais no menu
+    def opcoes_extras(self):  # o administrador vê três opções a mais no menu
         return ["[9] Alterar status de solicitação (Admin)",
-                "[10] Ver usuários cadastrados (Admin)"]
+                "[10] Ver usuários cadastrados (Admin)",
+                "[11] Relatório (Admin)"]
 
     def alterar_status(self, solicitacoes):  # muda o status de uma solicitação e registra no histórico
         if not solicitacoes:

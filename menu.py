@@ -1,11 +1,14 @@
 import os  # usado para saber se o sistema é Windows (os.name == 'nt')
 import subprocess  # usado para rodar o comando que limpa a tela
 
+from avaliacao import avaliar_solucao  # nota e reabertura de solicitação concluída
 from cadastro import cadastrar  # cadastro de usuário
 from comunidade import comentar, ver_ranking, votar_prioridade  # enquete, comentários e ranking
 from dados import salvar  # grava os dados no dados.json
 from login import login_usuario  # login
+from notificacoes import mostrar_notificacoes  # avisos de novidades depois do login
 from solicitacoes import Solicitacao, fazer_solicitacao, ver_detalhes, ver_solicitacoes  # classe e funções das solicitações
+from relatorio import mostrar_relatorio  # relatório do administrador
 from usuarios import Usuario  # classe-mãe dos usuários (comum e administrador)
 
 
@@ -41,7 +44,7 @@ def exibir_mural(solicitacoes, usuario_logado):  # tela inicial com o feed de so
     else:
         for s in ativas:
             print(f"  #{s.id} [{s.natureza}] {s.titulo} | Local: {s.local} | "
-                  f"Status: {s.status} | Prioridade: {s.calcular_prioridade()}")
+                  f"Status: {s.status} | Prioridade: {s.calcular_prioridade()}{s.aviso_prazo()}")
 
     print("\n--- SOLICITAÇÕES ENCERRADAS ---")
     if not encerradas:
@@ -50,6 +53,12 @@ def exibir_mural(solicitacoes, usuario_logado):  # tela inicial com o feed de so
         for s in encerradas:
             print(f"  [{s.status}] #{s.id} [{s.natureza}] {s.titulo} ({s.local})")
     print("-" * 65)
+
+
+def entrar(usuario, usuarios, solicitacoes):  # mostra as novidades de quem acabou de logar
+    if usuario and mostrar_notificacoes(usuario, solicitacoes):
+        salvar_dados(usuarios, solicitacoes)  # guarda a data da última visualização
+    return usuario
 
 
 def exigir_autenticacao(usuarios, solicitacoes):  # pede login ou cadastro quando precisa
@@ -63,13 +72,13 @@ def exigir_autenticacao(usuarios, solicitacoes):  # pede login ou cadastro quand
         if not usuarios:
             print("\nNenhum usuário cadastrado ainda. Crie uma conta primeiro!")
             return None
-        return login_usuario(usuarios)  # devolve o objeto do usuário, ou None se errar 3 vezes
+        return entrar(login_usuario(usuarios), usuarios, solicitacoes)  # objeto do usuário, ou None se errar 3 vezes
 
     if escolha == "2":
         cadastrar(usuarios)
         salvar_dados(usuarios, solicitacoes)  # salva o usuário novo na hora
         print("\nAgora faça login com sua nova conta:")
-        return login_usuario(usuarios)
+        return entrar(login_usuario(usuarios), usuarios, solicitacoes)
 
     return None  # escolheu voltar
 
@@ -96,6 +105,7 @@ def iniciar_menu(usuarios_dicts, solicitacoes_dicts):  # laço principal do prog
         if usuario_logado:
             for linha in usuario_logado.opcoes_extras():  # polimorfismo: o comum não tem, o admin tem duas
                 print(linha)
+        print("[12] Avaliar solução de uma solicitação concluída")
         print("[0] Fechar sistema")
         print("-" * 65)
 
@@ -119,12 +129,12 @@ def iniciar_menu(usuarios_dicts, solicitacoes_dicts):  # laço principal do prog
             ver_solicitacoes(filtradas, ver_autor_real=admin)
             pausar()
 
-        elif opcao in ("3", "4", "6"):  # ações que exigem login
+        elif opcao in ("3", "4", "6", "12"):  # ações que exigem login
             if not usuario_logado:
                 usuario_logado = exigir_autenticacao(usuarios, solicitacoes)
             if usuario_logado:
                 limpar_tela()
-                acoes = {"3": fazer_solicitacao, "4": votar_prioridade, "6": comentar}  # opção → função
+                acoes = {"3": fazer_solicitacao, "4": votar_prioridade, "6": comentar, "12": avaliar_solucao}  # opção → função
                 if acoes[opcao](solicitacoes, usuario_logado.email):  # True se algo mudou
                     salvar_dados(usuarios, solicitacoes)
             pausar()
@@ -154,6 +164,11 @@ def iniciar_menu(usuarios_dicts, solicitacoes_dicts):  # laço principal do prog
 
         elif opcao == "10" and admin:  # VER USUÁRIOS (método do Administrador)
             usuario_logado.listar_usuarios(usuarios)
+            pausar()
+
+        elif opcao == "11" and admin:  # RELATÓRIO (só administrador)
+            limpar_tela()
+            mostrar_relatorio(solicitacoes)
             pausar()
 
         elif opcao == "0":  # SAIR

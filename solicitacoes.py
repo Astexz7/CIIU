@@ -1,7 +1,8 @@
-from datetime import datetime  # usado para registrar a data e a hora de cada solicitação
+from datetime import datetime, timedelta  # usado para registrar a data e a hora de cada solicitação
 
 NIVEIS = ("Alta", "Media", "Baixa")  # níveis de prioridade da enquete (sem acento, como são guardados)
 PESOS = {"Alta": 3, "Media": 2, "Baixa": 1}  # peso de cada nível, usado para ordenar o ranking
+PRAZO_DIAS = {"Alta": 3, "Media": 7, "Baixa": 15}  # dias para resolver, conforme a prioridade
 STATUS_ENCERRADOS = ("Concluída", "Recusada")  # solicitações encerradas não recebem mais votos
 
 
@@ -23,6 +24,7 @@ class Solicitacao:  # classe-mãe: tudo o que toda solicitação tem
         self.historico = []  # mudanças de status feitas pelo administrador
         self.comentarios = []  # comentários da comunidade
         self.apoiadores = []
+        self.avaliacao = None  # nota de 1 a 5 dada pelo autor depois de concluída; None = sem nota
 
     @classmethod
     def exemplos(cls):  # método de classe: cada natureza mostra exemplos diferentes
@@ -58,6 +60,30 @@ class Solicitacao:  # classe-mãe: tudo o que toda solicitação tem
     def esta_aberta(self):  # True se ainda pode receber votos
         return self.status not in STATUS_ENCERRADOS
 
+    def nivel_prioridade(self):  # nível usado no prazo: Alta, Media ou Baixa
+        pontos = self.pontuacao()
+        if pontos == 0:  # ninguém votou: prazo padrão
+            return "Media"
+        if pontos >= 2.5:
+            return "Alta"
+        if pontos >= 1.5:
+            return "Media"
+        return "Baixa"
+
+    def data_limite(self):  # data de criação + dias do prazo; None se a data for inválida
+        try:
+            criada = datetime.strptime(self.data, "%d/%m/%Y %H:%M")
+        except ValueError:  # solicitações antigas podem ter a data vazia
+            return None
+        return criada + timedelta(days=PRAZO_DIAS[self.nivel_prioridade()])
+
+    def esta_atrasada(self):  # True se está aberta e o prazo já passou
+        limite = self.data_limite()
+        return self.esta_aberta() and limite is not None and datetime.now() > limite
+
+    def aviso_prazo(self):  # texto para as listagens; vazio se não está atrasada
+        return " | ATRASADA" if self.esta_atrasada() else ""
+
     def para_dict(self):  # transforma o objeto em dicionário, para salvar no dados.json
         return {
             "id": self.id,
@@ -75,6 +101,7 @@ class Solicitacao:  # classe-mãe: tudo o que toda solicitação tem
             "historico": self.historico,
             "comentarios": self.comentarios,
             "apoiadores": self.apoiadores,
+            "avaliacao": self.avaliacao,
         }
 
     @classmethod
@@ -103,6 +130,7 @@ class Solicitacao:  # classe-mãe: tudo o que toda solicitação tem
         obj.historico = d.get("historico", [])
         obj.comentarios = d.get("comentarios", [])
         obj.apoiadores = d.get("apoiadores", [])
+        obj.avaliacao = d.get("avaliacao")
         return obj
 
 
@@ -207,7 +235,7 @@ def ver_solicitacoes(solicitacoes, ver_autor_real=False):  # lista resumida (usa
         print(
             f"#{s.id} | {s.titulo} [{s.natureza}] | Local: {s.local} | "
             f"Autor: {s.autor_visivel(ver_autor_real)} | Status: {s.status} | "
-            f"Prioridade: {s.calcular_prioridade()}"
+            f"Prioridade: {s.calcular_prioridade()}{s.aviso_prazo()}"
         )
 
 
@@ -234,6 +262,11 @@ def ver_detalhes(solicitacoes, ver_autor_real=False):  # mostra tudo sobre uma s
     print(f"Enquete: Alta {s.votos['Alta']} | Média {s.votos['Media']} | Baixa {s.votos['Baixa']}"
           f"  →  Prioridade: {s.calcular_prioridade()}")
     print(f"Apoios: {len(s.apoiadores)}")
+    if s.avaliacao is not None:
+        print(f"Avaliação do autor: {s.avaliacao}/5")
+    limite = s.data_limite()
+    if limite:
+        print(f"Prazo: {limite.strftime('%d/%m/%Y')} (prioridade {s.nivel_prioridade()}){s.aviso_prazo()}")
     for h in s.historico:  # mudanças de status
         print(f"  ↳ {h['data']}: {h['de']} → {h['para']}")
     for c in s.comentarios:  # comentários da comunidade
