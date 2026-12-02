@@ -37,12 +37,16 @@ A versão atual é um **protótipo em linha de comando (terminal)**, escrito em 
 |:---:|---|
 | **1** | 👤 O aluno cria uma conta com email `@ufrpe.br`, confirmado por um código enviado por email |
 | **2** | 📝 Registra um problema escolhendo a natureza (Estrutural, Eletrônico ou Uso Geral), com título, descrição, local e foto (opcional) |
-| ↳ | 🔔 Se já houver solicitação aberta no mesmo local, o sistema avisa e o aluno pode apoiá-la em vez de criar outra |
+| ↳ | 🔁 Se já houver solicitação aberta no mesmo local, o sistema avisa e o aluno pode apoiá-la em vez de criar outra |
+| ↳ | ⏰ Cada solicitação aberta tem um prazo conforme a prioridade (Alta 3 dias, Média 7, Baixa 15); passado o prazo, aparece como **ATRASADA** |
 | **3** | 🕶️ Pode marcar o registro como anônimo: o nome fica oculto para o público |
 | **4** | 📰 Todos, até visitantes, veem o mural, pesquisam e filtram por departamento |
 | **5** | 🗳️ A comunidade vota na enquete de prioridade (Alta, Média ou Baixa) e comenta |
 | **6** | 🏆 O ranking mostra os problemas abertos do mais prioritário para o menos prioritário |
 | **7** | 📊 O administrador atualiza o status, e cada mudança fica no histórico |
+| **8** | 🔔 No login, o aluno vê as novidades das suas solicitações: mudanças de status e comentários de outras pessoas |
+| **9** | ⭐ Quando a solicitação é concluída, o autor dá uma nota de 1 a 5 ou a reabre, se o problema não foi resolvido |
+| **10** | 📈 O administrador vê um relatório (totais por status e local, atrasadas e tempo médio de resolução) e o exporta em `.csv` |
 
 ```
 🟡 Pendente   ➜   🔵 Em andamento   ➜   🟢 Concluída
@@ -62,6 +66,10 @@ O diferencial do CIIU em relação a sistemas de chamados de manutenção é tra
 - **Ranking de prioridade:** as solicitações abertas são ordenadas por uma média ponderada dos votos (Alta = 3, Média = 2, Baixa = 1) e, em caso de empate, pelo número de votos (`sorted` com `key=lambda`).
 - **Transparência:** cada mudança de status fica registrada num histórico (de qual status, para qual, por quem e quando) que todos podem ver.
 - **Apoio e alerta de duplicadas:** antes de criar uma solicitação, o aluno vê as abertas no mesmo local e pode apoiar uma delas (um apoio por pessoa; o autor não apoia a própria).
+- **Prazo e atraso:** o prazo depende da prioridade votada pela comunidade (Alta 3 dias, Média 7, Baixa 15) e solicitações abertas fora do prazo ficam marcadas como `ATRASADA`.
+- **Notificações:** ao entrar, o aluno vê o que mudou nas próprias solicitações desde a última visita, sem precisar abrir uma por uma.
+- **Avaliação da solução:** quem relatou confirma se o problema foi resolvido; a solicitação pode ser reaberta e a reabertura fica no histórico.
+- **Relatório do administrador:** visão geral por status e local, atrasadas, tempo médio de resolução e exportação para o Excel.
 - **Acesso restrito à comunidade:** só entra quem confirma um email `@ufrpe.br` pelo código de verificação.
 - **Anonimato de exibição:** o aluno pode relatar sem se expor, sem que o relato perca a rastreabilidade.
 
@@ -74,7 +82,7 @@ O diferencial do CIIU em relação a sistemas de chamados de manutenção é tra
 | **1.0** | Base do sistema | Cadastro de usuários, cursos, login e solicitações |
 | **2.0** | Segurança, acompanhamento e comunidade | Mural com menu, classes (orientação a objetos), senhas com hash e asteriscos, dados salvos em arquivo, anonimato, pesquisa e filtro, status com histórico, administrador, enquete de prioridade, ranking e comentários |
 | **2.1** | Usuários como classes | Classe-mãe `Usuario` com as subclasses `UsuarioComum` e `Administrador`; opção do administrador para ver os usuários cadastrados |
-| **3.0** (em desenvolvimento) | Evitar solicitações repetidas | Alerta de solicitações no mesmo local e apoio a solicitações existentes |
+| **3.0** | Acompanhamento e qualidade do atendimento | Alerta de duplicadas e apoio, prazo e atraso, notificações no login, relatório do administrador com exportação `.csv` e avaliação da solução (nota ou reabertura) |
 
 <details>
 <summary><b>📋 Ver checklist detalhado</b></summary>
@@ -120,11 +128,16 @@ O diferencial do CIIU em relação a sistemas de chamados de manutenção é tra
 - [x] Administrador pode ver todos os usuários cadastrados e o tipo de cada um
 - [x] Dados da versão 2.0 continuam funcionando
 
-**Release 3.0** (em desenvolvimento)
+**Release 3.0**
 - [x] Alerta de solicitações abertas no mesmo local ao criar uma nova
 - [x] Apoio a uma solicitação existente (sem repetir e sem apoiar a própria)
 - [x] Total de apoios nos detalhes da solicitação (opção 8)
 - [x] Apoios salvos em `dados.json`; solicitações antigas continuam funcionando
+- [x] Prazo por prioridade (Alta 3 dias, Média 7, Baixa 15; sem votos vale Média) e marcação `ATRASADA` no mural, na pesquisa, no filtro e nos detalhes
+- [x] Notificações no login: mudanças de status e comentários de outras pessoas nas solicitações do aluno (`notificacoes.py`)
+- [x] Relatório do administrador (opção 11): totais por status e por local, atrasadas, tempo médio de resolução e exportação para `relatorio.csv` (`relatorio.py`)
+- [x] Avaliação da solução (opção 12): nota de 1 a 5 ou reabertura de solicitação concluída (`avaliacao.py`)
+- [x] Dados antigos continuam funcionando: os campos novos são lidos com valor padrão
 
 </details>
 
@@ -184,6 +197,8 @@ Ao abrir, o programa mostra o **mural** com as solicitações ativas e encerrada
 [8] Ver detalhes de uma solicitação
 [9] Alterar status de solicitação         (só administrador)
 [10] Ver usuários cadastrados             (só administrador)
+[11] Relatório                            (só administrador)
+[12] Avaliar solução de uma solicitação concluída (precisa de login)
 [0] Fechar sistema
 ```
 
@@ -195,7 +210,7 @@ Os administradores são definidos pelo email, na lista `ADMINS` do arquivo `usua
 ADMINS = {"festo.murilo@ufrpe.br", "outro.admin@ufrpe.br"}
 ```
 
-No cadastro, o sistema cria um objeto `Administrador` para os emails dessa lista e um `UsuarioComum` para os demais. O administrador faz login normalmente, com senha, e vê as opções 9 e 10.
+No cadastro, o sistema cria um objeto `Administrador` para os emails dessa lista e um `UsuarioComum` para os demais. O administrador faz login normalmente, com senha, e vê as opções 9, 10 e 11.
 
 ---
 
@@ -216,7 +231,8 @@ Todas fazem parte da biblioteca padrão do Python.
 | `os` | `seguranca.py` | Gerar o "sal" aleatório (`os.urandom`): senhas iguais viram hashes diferentes |
 | `json` | `dados.py` | Salvar e carregar usuários e solicitações num arquivo de texto legível |
 | `pathlib` | `dados.py` | Trabalhar com o caminho do arquivo `dados.json` |
-| `datetime` | `solicitacoes.py`, `usuarios.py`, `comunidade.py` | Registrar a data das solicitações, das mudanças de status e dos comentários |
+| `datetime` | `solicitacoes.py`, `usuarios.py`, `comunidade.py`, `notificacoes.py`, `relatorio.py`, `avaliacao.py` | Registrar e comparar datas das solicitações, das mudanças de status, dos comentários, das visualizações e dos prazos (`timedelta`) |
+| `csv` | `relatorio.py` | Gravar o relatório em arquivo `.csv`, que abre no Excel |
 | `os` e `subprocess` | `menu.py` | Limpar a tela do terminal antes de mostrar o mural (`cls` no Windows, `clear` no Linux/macOS) |
 
 ---
@@ -231,8 +247,11 @@ CIIU/
 ├── login.py           # autenticação (3 tentativas)
 ├── seguranca.py       # hash de senhas (PBKDF2-SHA256) e leitura da senha com asteriscos
 ├── cursos.py          # lista de cursos da UFRPE e escolha do curso
-├── solicitacoes.py    # classe Solicitacao e subclasses; criar, listar, ver detalhes, alerta de duplicadas e apoio
+├── solicitacoes.py    # classe Solicitacao e subclasses; criar, listar, ver detalhes, alerta de duplicadas, apoio e prazo
 ├── comunidade.py      # enquete de prioridade, comentários e ranking
+├── notificacoes.py    # novidades mostradas ao aluno depois do login
+├── relatorio.py       # relatório do administrador e exportação para .csv
+├── avaliacao.py       # nota da solução e reabertura de solicitação concluída
 ├── usuarios.py        # classes Usuario, UsuarioComum e Administrador
 ├── dados.py           # salvar e carregar dados em dados.json
 ├── .gitignore         # arquivos que não vão para o GitHub
@@ -248,6 +267,9 @@ menu.py
  ├── login.py ─────► seguranca.py
  ├── solicitacoes.py
  ├── comunidade.py ► solicitacoes.py
+ ├── notificacoes.py
+ ├── relatorio.py ─► usuarios.py
+ ├── avaliacao.py
  ├── usuarios.py ──► seguranca.py, solicitacoes.py
  └── dados.py
 ```
@@ -267,7 +289,7 @@ Estrutural Eletronico  UsoGeral     UsuarioComum   Administrador
 **Usuários** (`usuarios.py`):
 
 - **Herança:** `UsuarioComum` e `Administrador` herdam de `Usuario` o email, a senha (hash), o curso, o perfil e a conferência da senha.
-- **Polimorfismo:** o `Administrador` **sobrescreve** os métodos `eh_admin()` (devolve `True`) e `opcoes_extras()` (devolve as opções 9 e 10). O menu só pergunta ao objeto logado quais opções ele tem, sem testar o tipo.
+- **Polimorfismo:** o `Administrador` **sobrescreve** os métodos `eh_admin()` (devolve `True`) e `opcoes_extras()` (devolve as opções 9, 10 e 11). O menu só pergunta ao objeto logado quais opções ele tem, sem testar o tipo.
 - **Métodos só do administrador:** `alterar_status()` e `listar_usuarios()`.
 - **Fábrica:** `criar_usuario()` decide se o objeto será `Administrador` ou `UsuarioComum` pelo email.
 
@@ -275,7 +297,7 @@ Estrutural Eletronico  UsoGeral     UsuarioComum   Administrador
 
 - **Herança:** `SolicitacaoEstrutural`, `SolicitacaoEletronico` e `SolicitacaoUsoGeral` herdam tudo de `Solicitacao` e só trocam a `natureza` e os exemplos.
 - **Polimorfismo:** ao criar uma solicitação, cada classe mostra os próprios exemplos com o método de classe `exemplos()`.
-- **Métodos:** cada objeto sabe calcular o resultado da enquete (`calcular_prioridade`), a pontuação do ranking (`pontuacao`) e o que mostrar no lugar do autor (`autor_visivel`).
+- **Métodos:** cada objeto sabe calcular o resultado da enquete (`calcular_prioridade`), a pontuação do ranking (`pontuacao`) o que mostrar no lugar do autor (`autor_visivel`), o nível de prioridade usado no prazo (`nivel_prioridade`), a data limite (`data_limite`) e se está atrasada (`esta_atrasada`).
 - **Conversão para o arquivo:** `para_dict()` transforma o objeto em dicionário para salvar no JSON, e `de_dict()` faz o caminho contrário, criando a subclasse certa.
 
 ---
@@ -290,7 +312,8 @@ Tudo fica em `dados.json`, criado automaticamente no primeiro cadastro:
     "aluno@ufrpe.br": {
       "tipo": "Usuário comum",
       "senha": "<sal>:<hash PBKDF2-SHA256>",
-      "curso": {"curso": "BACHARELADO EM SISTEMAS DE INFORMAÇÃO", "tag": "#DEINFO"}
+      "curso": {"curso": "BACHARELADO EM SISTEMAS DE INFORMAÇÃO", "tag": "#DEINFO"},
+      "ultima_vista": "02/12/2026 10:00"
     }
   },
   "solicitacoes": [
@@ -302,13 +325,16 @@ Tudo fica em `dados.json`, criado automaticamente no primeiro cadastro:
       "votantes": ["aluno@ufrpe.br", "..."],
       "historico": [{"de": "Pendente", "para": "Em andamento", "por": "admin@ufrpe.br", "data": "..."}],
       "comentarios": [{"autor": "aluno@ufrpe.br", "texto": "...", "data": "..."}],
-      "apoiadores": ["outro.aluno@ufrpe.br"]
+      "apoiadores": ["outro.aluno@ufrpe.br"],
+      "avaliacao": 4
     }
   ]
 }
 ```
 
-O `dados.json` está no `.gitignore` e **não vai para o GitHub**, porque contém os dados dos usuários.
+O prazo e o atraso não são salvos: são calculados na hora a partir da data de criação e dos votos. O tempo de resolução também vem do histórico de status.
+
+O `dados.json` e o `relatorio.csv` estão no `.gitignore` e **não vão para o GitHub**, porque contêm dados dos usuários.
 
 ---
 
@@ -320,6 +346,9 @@ O `dados.json` está no `.gitignore` e **não vai para o GitHub**, porque conté
 - **Persistência em JSON:** suficiente para o protótipo; um banco de dados é o próximo passo.
 - **Filtro por departamento:** usa a tag do curso de quem relatou, e não o departamento do local do problema.
 - **Alerta de duplicadas:** compara só o local (ignorando maiúsculas e espaços nas pontas), não o título nem a descrição. Os apoios não alteram o ranking.
+- **Prazo:** conta dias corridos e vale os mesmos valores para todos os locais. Ao reabrir, a solicitação mantém a data de criação e pode aparecer como atrasada.
+- **Notificações:** só as solicitações do próprio aluno geram aviso, e as datas guardam até o minuto, então uma mudança no mesmo minuto do login pode não aparecer.
+- **Relatório e avaliação:** a nota ainda não entra no relatório nem no ranking.
 
 ---
 
