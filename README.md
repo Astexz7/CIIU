@@ -37,6 +37,7 @@ A versão atual é um **protótipo em linha de comando (terminal)**, escrito em 
 |:---:|---|
 | **1** | 👤 O aluno cria uma conta com email `@ufrpe.br`, confirmado por um código enviado por email |
 | **2** | 📝 Registra um problema escolhendo a natureza (Estrutural, Eletrônico ou Uso Geral), com título, descrição, local e foto (opcional) |
+| ↳ | 🔔 Se já houver solicitação aberta no mesmo local, o sistema avisa e o aluno pode apoiá-la em vez de criar outra |
 | **3** | 🕶️ Pode marcar o registro como anônimo: o nome fica oculto para o público |
 | **4** | 📰 Todos, até visitantes, veem o mural, pesquisam e filtram por departamento |
 | **5** | 🗳️ A comunidade vota na enquete de prioridade (Alta, Média ou Baixa) e comenta |
@@ -60,6 +61,7 @@ O diferencial do CIIU em relação a sistemas de chamados de manutenção é tra
 - **Enquete de prioridade (Alta, Média ou Baixa):** cada pessoa vota **uma vez por solicitação**; quem já votou vê apenas o resultado atual. O resultado aparece com a porcentagem do nível mais votado, por exemplo `Alta (67%)`, e empates são mostrados como `Empate Alta/Baixa`.
 - **Ranking de prioridade:** as solicitações abertas são ordenadas por uma média ponderada dos votos (Alta = 3, Média = 2, Baixa = 1) e, em caso de empate, pelo número de votos (`sorted` com `key=lambda`).
 - **Transparência:** cada mudança de status fica registrada num histórico (de qual status, para qual, por quem e quando) que todos podem ver.
+- **Apoio e alerta de duplicadas:** antes de criar uma solicitação, o aluno vê as abertas no mesmo local e pode apoiar uma delas (um apoio por pessoa; o autor não apoia a própria).
 - **Acesso restrito à comunidade:** só entra quem confirma um email `@ufrpe.br` pelo código de verificação.
 - **Anonimato de exibição:** o aluno pode relatar sem se expor, sem que o relato perca a rastreabilidade.
 
@@ -72,6 +74,7 @@ O diferencial do CIIU em relação a sistemas de chamados de manutenção é tra
 | **1.0** | Base do sistema | Cadastro de usuários, cursos, login e solicitações |
 | **2.0** | Segurança, acompanhamento e comunidade | Mural com menu, classes (orientação a objetos), senhas com hash e asteriscos, dados salvos em arquivo, anonimato, pesquisa e filtro, status com histórico, administrador, enquete de prioridade, ranking e comentários |
 | **2.1** | Usuários como classes | Classe-mãe `Usuario` com as subclasses `UsuarioComum` e `Administrador`; opção do administrador para ver os usuários cadastrados |
+| **3.0** (em desenvolvimento) | Evitar solicitações repetidas | Alerta de solicitações no mesmo local e apoio a solicitações existentes |
 
 <details>
 <summary><b>📋 Ver checklist detalhado</b></summary>
@@ -116,6 +119,12 @@ O diferencial do CIIU em relação a sistemas de chamados de manutenção é tra
 - [x] Alterar status passou a ser um método do `Administrador`
 - [x] Administrador pode ver todos os usuários cadastrados e o tipo de cada um
 - [x] Dados da versão 2.0 continuam funcionando
+
+**Release 3.0** (em desenvolvimento)
+- [x] Alerta de solicitações abertas no mesmo local ao criar uma nova
+- [x] Apoio a uma solicitação existente (sem repetir e sem apoiar a própria)
+- [x] Total de apoios nos detalhes da solicitação (opção 8)
+- [x] Apoios salvos em `dados.json`; solicitações antigas continuam funcionando
 
 </details>
 
@@ -222,7 +231,7 @@ CIIU/
 ├── login.py           # autenticação (3 tentativas)
 ├── seguranca.py       # hash de senhas (PBKDF2-SHA256) e leitura da senha com asteriscos
 ├── cursos.py          # lista de cursos da UFRPE e escolha do curso
-├── solicitacoes.py    # classe Solicitacao e subclasses; criar, listar e ver detalhes
+├── solicitacoes.py    # classe Solicitacao e subclasses; criar, listar, ver detalhes, alerta de duplicadas e apoio
 ├── comunidade.py      # enquete de prioridade, comentários e ranking
 ├── usuarios.py        # classes Usuario, UsuarioComum e Administrador
 ├── dados.py           # salvar e carregar dados em dados.json
@@ -292,7 +301,8 @@ Tudo fica em `dados.json`, criado automaticamente no primeiro cadastro:
       "votos": {"Alta": 2, "Media": 1, "Baixa": 0},
       "votantes": ["aluno@ufrpe.br", "..."],
       "historico": [{"de": "Pendente", "para": "Em andamento", "por": "admin@ufrpe.br", "data": "..."}],
-      "comentarios": [{"autor": "aluno@ufrpe.br", "texto": "...", "data": "..."}]
+      "comentarios": [{"autor": "aluno@ufrpe.br", "texto": "...", "data": "..."}],
+      "apoiadores": ["outro.aluno@ufrpe.br"]
     }
   ]
 }
@@ -309,6 +319,7 @@ O `dados.json` está no `.gitignore` e **não vai para o GitHub**, porque conté
 - **Senha de app do Gmail no código (`cadastro.py`):** num sistema em produção, ela deveria vir de uma variável de ambiente.
 - **Persistência em JSON:** suficiente para o protótipo; um banco de dados é o próximo passo.
 - **Filtro por departamento:** usa a tag do curso de quem relatou, e não o departamento do local do problema.
+- **Alerta de duplicadas:** compara só o local (ignorando maiúsculas e espaços nas pontas), não o título nem a descrição. Os apoios não alteram o ranking.
 
 ---
 
